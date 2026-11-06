@@ -9,19 +9,19 @@
     "start": "wrangler dev",
     "test": "vitest",
     "cf-typegen": "wrangler types",
-    "openapi-gen": "node src/utils/gen.ts",
-    "add_user": "node src/utils/add_user.ts"
+    "drizzle-gen": "drizzle-kit generate"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.0.0",
     "@types/node": "^22.20.3",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.5.2",
     "vitest": "~4.1.0",
     "wrangler": "^4.133.0"
   },
   "dependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.8.30",
-    "bcryptjs": "^3.0.3",
-    "itty-router": "^5.0.24"
+    "drizzle-orm": "^0.45.4",
+    "itty-router": "^5.0.24",
+    "webutils": "file:../webutils/webutils-1.0.0.tgz"
   }
 }

@@ -1,9 +1,0 @@
-type: object
-properties:
-  name:
-    type: string
-  image_ids:
-    type: array
-    items:
-      type: string
-      format: uuid

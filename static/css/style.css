@@ -1,24 +1,72 @@
 
-.navbar {
+/* Theme is light */
+html[data-theme="light"] {
+	--bg: #efefef;
+	--bg-raised: #dddddd;
+	--bg-opposite: black;
+	--text: #181818;
+	--text-dim: #555555;
+	--text-opposite: #efefef;
+	--accent: slateblue;
+	--accent-dim: #45c5ee;
+}
+
+/* Theme is dark */
+html[data-theme="dark"] {
+	--bg: #181818;
+	--bg-raised: #444444;
+	--bg-opposite: white;
+	--text: #e8e8ec;
+	--text-dim: #9a9aa5;
+	--text-opposite: #181818;
+	--accent: slateblue;
+	--accent-dim: #45c5ee;
+}
+
+body {
+	background-color: var(--bg);
+	color: var(--text);
+}
+
+h1,h2,h3,h4 {
+	text-align: center;
+}
+
+a {
+	color: inherit;
+}
+
+p {
+	margin: 0.2rem;
+}
+
+.u-text-center { text-align: center; }
+.u-text-center * { text-align: center; }
+.u-text-left { text-align: left; }
+.u-text-left * { text-align: left; }
+.u-text-right { text-align: right; }
+.u-text-right * { text-align: right; }
+
+#navbar {
 	text-align: center;
 	padding: 20px;
 	border-bottom: 1px solid #804040;
 }
-.navbar h1 {
+#navbar h1 {
 	display: inline;
 	margin: 0;
 	font-family: "Dancing Script", cursive;
 	font-size: 6em;
 }
-.navbar a {
+#navbar a {
 	color: black;
 	text-decoration: none;
 	cursor: pointer;
 }
-.navbar a:hover {
+#navbar a:hover {
 	color: steelblue;
 }
-.navbar * {
+#navbar * {
 	vertical-align: middle;
 	padding: 20px;
 }
@@ -34,13 +82,13 @@
 	background: white;
 }
 
-.footer {
+#footer {
 	text-align: center;
-	padding: 20px;
+	padding: 5rem 1rem;
 	border-top: 1px solid #804040;
 }
 
-.footer h3 {
+#footer h3 {
 	font-family: "Dancing Script", cursive;
 	font-size: 3.5em;
 }
