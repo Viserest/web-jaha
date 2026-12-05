@@ -10,6 +10,7 @@ export enum Role {
   Writer = 10,
 	SuperAdmin = 6340,
 }
+
 const roleIds = Object.values(Role).filter(
   (value): value is number => typeof value === "number",
 );

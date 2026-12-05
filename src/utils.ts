@@ -2,7 +2,7 @@
 import * as d from "drizzle-orm";
 
 import * as schema from "./schema";
-import { Db, RequestAdmin } from "./context";
+import { Db, RequestAdmin } from "./index";
 
 export const checkRole = (admin: schema.Admin, role: schema.Role) =>
 	admin && admin.role === role;

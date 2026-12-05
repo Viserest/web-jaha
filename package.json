@@ -8,8 +8,8 @@
     "dev": "wrangler dev",
     "start": "wrangler dev",
     "test": "vitest",
-    "cf-typegen": "wrangler types",
-    "drizzle-gen": "drizzle-kit generate"
+    "types": "wrangler types",
+    "migrations": "drizzle-kit generate"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.0.0",
@@ -22,6 +22,6 @@
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "itty-router": "^5.0.24",
-    "webutils": "file:../webutils/webutils-1.0.0.tgz"
+    "webutils": "git+https://github.com/Viserest/webutils"
   }
 }

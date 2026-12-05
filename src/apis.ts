@@ -1,13 +1,21 @@
 
 import * as d from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
 import { defineForm, hashPassword, isEmail, reply, Uuid, verifyPassword } from "webutils";
+import { createRouterApi } from "webutils/router";
+import { createHandlers } from "webutils/handler";
 
-import { handler, RequestDb, routerApi, setAdmin, setDb } from "./context";
 import * as schema from "./schema";
+import { AnyArgs, RequestBase, RequestDb, setAdmin, setDb, X_OPTIONS } from "./index";
 import { adminOnly, checkRole } from "./utils";
-import { X_OPTIONS } from "./index";
 
-export const adminsHandler = handler(routerApi, "/api/v1/admins", {
+export const { handler, op } = createHandlers<RequestBase, AnyArgs>({
+	getDb: (req, env) => (req as any).db ?? drizzle(env.DB, { schema }),
+});
+
+export const router = createRouterApi<RequestBase, AnyArgs>();
+
+export const adminsHandler = handler(router, "/api/v1/admins", {
   table: schema.admins,
   list: {
     before: [setAdmin, adminOnly],
@@ -19,7 +27,7 @@ export const adminsHandler = handler(routerApi, "/api/v1/admins", {
   delete: {},
 });
 
-export const sessionsHandler = handler(routerApi, "/api/v1/sessions", {
+export const sessionsHandler = handler(router, "/api/v1/sessions", {
   table: schema.sessions,
   list: {
     before: [setAdmin, adminOnly],
@@ -43,32 +51,22 @@ export const loginForm = defineForm({
   href: "/api/v1/sessions",
   method: "POST",
   fields: {
-    email: { type: "email", placeholder: "Email" },
-    password: { type: "password", placeholder: "Password" },
+    email: [(i) => i.trim().toLowerCase(), (i) => isEmail(i)],
+    password: [(i) => new TextEncoder().encode(i).byteLength > 1024],
   },
 });
-routerApi.post<RequestDb>(loginForm.href, setDb, async (req, env, ctx) => {
+router.post(loginForm.href, setDb(), async (req, env, ctx) => {
 	const result2 = await loginForm.parseRequest(req);
-	if (!result2.ok) return reply(result2.error, 400);
+	if (!result2.d.ok) return result2.d.error;
 
-	const { email, password } = result2.value;
-
-	const normalizedEmail = email.trim().toLowerCase();
-	if (!isEmail(normalizedEmail)) {
-		return reply("Invalid email", 400);
-	}
-
-	// Bound hashing work and avoid silently truncating passwords.
-	if (new TextEncoder().encode(password).byteLength > 1024) {
-		return reply("Password is too long", 400);
-	}
+	const { email, password } = result2.d.value;
 
 	// get admin
 	const admin = await req.db
 		.select({ ...d.getTableColumns(schema.admins) })
 		.from(schema.admins)
 		.where(d.and(
-			d.eq(schema.admins.email, normalizedEmail),
+			d.eq(schema.admins.email, email),
 			d.isNull(schema.admins.deletedAt),
 		))
 		.limit(1)
@@ -101,7 +99,7 @@ routerApi.post<RequestDb>(loginForm.href, setDb, async (req, env, ctx) => {
 	return res;
 });
 
-export const albumsHandler = handler(routerApi, "/api/v1/albums", {
+export const albumsHandler = handler(router, "/api/v1/albums", {
   table: schema.albums,
   list: {},
   create: {},
@@ -114,19 +112,17 @@ export const albumForm = defineForm({
   href: "/api/v1/albums",
   method: "GET",
   fields: {
-    code: { type: "text", placeholder: "Album Code" }
+    code: [(i) => i.length === 6],
   },
 });
-routerApi.get(albumForm.href, async (req, env, ctx) => {
+router.get(albumForm.href, async (req, env, ctx) => {
   const result = await albumForm.parseRequest(req);
-  if (!result.ok) return reply(result.error, 400);
+	if (!result.d.ok) return result.d.error;
 
-  const { code } = result.value;
-
-  if (code.length !== 6) return reply("Invalid required field, code. Too long or too short.", 400);
+  const { code } = result.d.value;
 });
 
-export const imagesHandler = handler(routerApi, "/api/v1/images", {
+export const imagesHandler = handler(router, "/api/v1/images", {
   table: schema.images,
   list: {},
   create: {
@@ -230,7 +226,7 @@ export const imagesHandler = handler(routerApi, "/api/v1/images", {
 				.insert(schema.images)
 				.values({
 					id: id.toBytes(),
-					userId: Uuid.fromBytes(req.user.id).toBytes(),
+					userId: req.user.id.toBytes(),
 					size,
 					hash,
 					scope,
@@ -253,12 +249,8 @@ export const imagesHandler = handler(routerApi, "/api/v1/images", {
 				return reply("Unauthorized", 403);
 			}
 
-			let id;
-			try {
-				id = Uuid.fromString(req.params["id"]);
-			} catch {
-				return reply("Invalid required param, id", 400);
-			}
+			const id = Uuid.fromString(req.params["id"]);
+			if (!id.d.ok) return reply("Invalid required param, id", 400);
 
 			// delete from r2
 			await env.IMAGES.delete(id.toString());
@@ -268,7 +260,7 @@ export const imagesHandler = handler(routerApi, "/api/v1/images", {
 				.delete(schema.images)
 				.where(d.eq(
 					schema.images.id,
-					Buffer.from(id.toBytes()),
+					Buffer.from(id.d.value.toBytes()),
 				))
 				.run();
 			if (!result.success) return reply("Error deleting file", 500);
@@ -278,7 +270,7 @@ export const imagesHandler = handler(routerApi, "/api/v1/images", {
 	},
 });
 
-export const bookingsHandler = handler(routerApi, "/api/v1/bookings", {
+export const bookingsHandler = handler(router, "/api/v1/bookings", {
   table: schema.bookings,
   list: {},
   create: {},

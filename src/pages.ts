@@ -3,11 +3,13 @@ import { html } from "itty-router";
 import { getTableColumns } from "drizzle-orm";
 import * as d from "drizzle-orm";
 import { Element, form, Node, tag, Uuid } from "webutils";
+import { createRouterHtml } from "webutils/router";
 
-import { createSetAdmin, Db, RequestAdmin, RequestDb, routerHtml, setAdmin, setDb } from "./context";
 import * as schema from "./schema";
 import { albumForm, loginForm } from "./apis";
-import { X_OPTIONS } from "./index";
+import { AnyArgs, Db, RequestBase, setAdmin, setDb, X_OPTIONS } from "./index";
+
+export const router = createRouterHtml<RequestBase, AnyArgs>();
 
 function Page(...children: Node[]): Response {
   return html("<!DOCTYPE html>" + tag("html", { "lang": "en-us" },
@@ -91,7 +93,7 @@ async function getImages(db: Db, name: string): Promise<Element> {
   );
 }
 
-routerHtml.get<RequestDb>("/", setDb, async (req, env, ctx) => {
+router.get("/", setDb(), async (req, env, ctx) => {
   return Page(
     await getImages(req.db, "homepage"),
 		tag("div", { "class": "row" },
@@ -129,13 +131,13 @@ routerHtml.get<RequestDb>("/", setDb, async (req, env, ctx) => {
 	);
 });
 
-routerHtml.get<RequestDb>("/portfolio", setDb, async (req, env, ctx) => {
+router.get("/portfolio", setDb(), async (req, env, ctx) => {
   return Page(
     await getImages(req.db, "portfolio"),
 	);
 });
 
-routerHtml.get("/contact", async (req, env, ctx) => {
+router.get("/contact", async (req, env, ctx) => {
 	return Page(
 	  tag("div", { "class": "row" },
 		  tag("div", { "class": "five columns offset-by-one" },
@@ -152,9 +154,10 @@ routerHtml.get("/contact", async (req, env, ctx) => {
 		tag("div", { "id": "contact_form", "class": "row eight offset-by-two columns" },
 			tag("h4", {}, "Book Now"),
 			form({
+				script_src: X_OPTIONS.FORM_SCRIPT_URL,
 				href: "/api/v1/bookings",
 				method: "POST",
-				submit_text: "Book",
+				submit: { text: "Book" },
 			},
         tag("div", { "class": "row" },
 					tag("p", {}, "* Choose Session Type"),
@@ -235,29 +238,29 @@ routerHtml.get("/contact", async (req, env, ctx) => {
 	);
 });
 
-routerHtml.get<RequestDb>("/album", setDb, async (req, env, ctx) => {
+router.get("/album", setDb(), async (req, env, ctx) => {
 	const r = (message_text?: string) => Page(
     tag("h3", { "class": "u-text-center" }, "Open Album"),
     tag("p", { "class": "u-text-center" }, "Use the album code given to you to open up your photos!"),
-    albumForm.render({
-      submit_text: "View Album",
-			message_text,
-    })
+		albumForm.render(X_OPTIONS.FORM_SCRIPT_URL, {})
       .attributeAppend({ "class": "one-half offset-by-three column" }),
 	);
 
 	// Get id
-	const id = req.query.id;
-  if (!id) return r();
-  if (Array.isArray(id)) return r("Can only open one album at a time");
-  const id_buf = Buffer.from(Uuid.fromString(id).toBytes());
+	const idRaw = req.query.id;
+  if (!idRaw) return r();
+	if (Array.isArray(idRaw)) return r("Can only open one album at a time");
+
+	let idUuid = Uuid.fromString(id);
+	if (!idUuid.d.ok) return r();
+  const idBuf = Buffer.from(idUuid.d.value.toBytes());
 
   const album = await req.db
     .select({ ...getTableColumns(schema.albums) })
     .from(schema.albums)
     .where(d.eq(
       schema.albums.id,
-      id_buf,
+      idBuf,
     ))
     .limit(1)
     .get();
@@ -268,23 +271,23 @@ routerHtml.get<RequestDb>("/album", setDb, async (req, env, ctx) => {
     .from(schema.images)
     .where(d.eq(
       schema.images.albumId,
-      id_buf,
+      idBuf,
     ))
     .all();
   if (!images || images.length === 0) return r("No images found");
 
   return Page(
     tag("h4", {}, album.name),
-    ...images.map((key) => tag("img", { "src": X_OPTIONS.S3_BUCKET_URL + key })),
+    ...images.map(key => tag("img", { "src": X_OPTIONS.S3_BUCKET_URL + key })),
 	);
 });
 
-routerHtml.get<RequestAdmin>(
+router.get(
   "/admin",
-  createSetAdmin((req, env, ctx) => Page(
+  setAdmin((req, env, ctx) => Page(
      tag("div", { "class": "row" },
        loginForm
-         .render({ submit_text: "Login" })
+				 .render(X_OPTIONS.FORM_SCRIPT_URL, {})
          .attributeAppend({ "class": "one-half column offset-by-three" }),
 		),
 	)),
